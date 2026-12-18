@@ -57,7 +57,7 @@ BookVision transforms book pages into thematic illustrations by combining optica
 │                                                                             │
 │   ┌──────────────┐     ┌──────────────┐     ┌──────────────────────────┐   │
 │   │   Frontend   │────▶│   Backend    │────▶│  LangChain Agent    │   │
-│   │  (Streamlit) │     │  (FastAPI)   │     │    (LCEL Chain)     │   │
+│   │  (React/Vite)│     │  (FastAPI)   │     │    (LCEL Chain)     │   │
 │   └──────────────┘     └──────────────┘     │  1. OCR Extraction       │   │
 │                                              │  2. Book Context Lookup  │   │
 │                                              │  3. Page Summarization   │   │
@@ -99,7 +99,8 @@ BookVision transforms book pages into thematic illustrations by combining optica
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| Frontend | Streamlit | Interactive web interface for image upload and result display |
+| Frontend | React + Vite | Primary web interface for image upload and result display |
+| Legacy frontend | Streamlit | Fallback web interface for the same workflow |
 | Backend | FastAPI + Uvicorn | Async REST API server handling pipeline orchestration |
 | Orchestration | LangChain (LCEL) | Manages the agentic workflow and tool execution |
 | OCR | Tesseract + OpenCV | Text extraction from book page images with confidence scoring |
@@ -115,7 +116,10 @@ BookVision transforms book pages into thematic illustrations by combining optica
 
 ```
 BOOKVISION/
-├── app.py                    # Streamlit frontend application
+├── app.py                    # Legacy Streamlit frontend
+├── frontend/                 # React + Vite frontend
+│   ├── package.json          # JavaScript dependencies and scripts
+│   └── src/                  # Gallery UI and shadcn/ui components
 ├── app/
 │   ├── main.py               # FastAPI backend server
 │   ├── agent.py              # Pipeline orchestrator
@@ -344,15 +348,29 @@ TESSERACT_PATH=C:\Program Files\Tesseract-OCR\tesseract.exe  # Windows only
 python -m uvicorn app.main:app --port 8000 --reload
 ```
 
-### Start the Frontend
+### Start the React Frontend
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser. Set `VITE_API_BASE_URL` if the FastAPI server is not running at `http://127.0.0.1:8000`.
+
+### Start the Streamlit Frontend (Legacy)
 
 ```bash
 python -m streamlit run app.py
 ```
 
+Open `http://localhost:8501` in your browser.
+
+The React frontend uses Vite, React, shadcn/ui, Lucide, Google Fonts, and Unsplash. The Streamlit frontend remains available as a fallback.
+
 ### Access the Application
 
-Open `http://localhost:8501` in your browser.
+Start the backend and either frontend above to use BookVision.
 
 ### Workflow
 
@@ -411,12 +429,14 @@ Core dependencies from `requirements.txt`:
 
 - **fastapi, uvicorn** - Backend API server
 - **langchain, langchain-huggingface** - Agent orchestration and LLM integration
-- **streamlit** - Frontend web interface
+- **streamlit** - Legacy frontend fallback
 - **pytesseract, opencv-python** - OCR processing
 - **huggingface_hub** - LLM and image generation API
 - **requests** - HTTP client for Open Library API
 - **python-dotenv** - Environment variable management
 - **pydantic** - Data validation
+
+The React frontend dependencies are managed separately in `frontend/package.json` and include React, Vite, Tailwind CSS, shadcn/ui, and Lucide React.
 
 ---
 
