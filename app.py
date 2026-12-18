@@ -1,304 +1,375 @@
-import streamlit as st
-import requests
 import base64
 import os
 
-# Backend URL - configure via environment variable for deployment
+import requests
+import streamlit as st
+
+
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
-# Page configuration
+
 st.set_page_config(
-    page_title="BookVision AI",
+    page_title="BookVision",
     page_icon="B",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed",
 )
-# Background
-st.markdown("""
-<style>
-    /* Background pattern */
-    .stApp {
-        background: 
-            linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
-        background-attachment: fixed;
+
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+
+    :root {
+        --ink: #172824;
+        --muted: #64736d;
+        --paper: #f3f6f2;
+        --surface: #ffffff;
+        --line: #d7dfd9;
+        --forest: #1d4b3c;
+        --citron: #d8eb79;
+        --rust: #bd624a;
     }
-    
+
+    .stApp,
+    [data-testid="stAppViewContainer"] {
+        background-color: var(--paper);
+        background-image:
+            linear-gradient(rgba(29, 75, 60, 0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(29, 75, 60, 0.025) 1px, transparent 1px);
+        background-size: 40px 40px;
+        color: var(--ink);
+    }
+
     .stApp::before {
-        content: '';
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-image: 
-            radial-gradient(circle at 25% 25%, rgba(102, 126, 234, 0.05) 0%, transparent 50%),
-            radial-gradient(circle at 75% 75%, rgba(118, 75, 162, 0.05) 0%, transparent 50%),
-            url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23667eea' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-        pointer-events: none;
-        z-index: 0;
+        display: none;
     }
-    
-    /* Content wrapper */
+
+    html,
+    body,
+    [class*="css"] {
+        font-family: "DM Sans", "Segoe UI", sans-serif;
+        color: var(--ink);
+    }
+
     .main .block-container {
-        position: relative;
-        z-index: 1;
+        max-width: 1180px;
+        padding: 1.5rem 2.25rem 4rem;
     }
-    
-    /* Header styling */
-    .main-header {
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%);
-        padding: 2.5rem 3rem;
-        border-radius: 16px;
-        margin-bottom: 2rem;
-        text-align: center;
-        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.1);
+
+    header[data-testid="stHeader"] {
+        background: transparent;
     }
-    
-    .main-header h1 {
-        color: white;
-        font-size: 2.8rem;
+
+    button[data-testid="collapsedControl"] {
+        display: none;
+    }
+
+    .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 36px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.7rem;
         font-weight: 700;
-        margin: 0;
-        letter-spacing: -0.5px;
+        letter-spacing: 0.08em;
     }
-    
-    .main-header p {
-        color: rgba(255,255,255,0.85);
-        font-size: 1.15rem;
-        margin-top: 0.75rem;
+
+    .wordmark {
+        color: var(--forest);
+        font-size: 0.82rem;
+    }
+
+    .intro {
+        padding: 2.25rem 0 2rem;
+    }
+
+    .eyebrow,
+    .section-kicker {
+        margin: 0 0 0.55rem;
+        color: var(--rust);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .intro h1 {
+        margin: 0;
+        color: var(--ink);
+        font-family: "DM Serif Display", Georgia, serif;
+        font-size: 3rem;
+        font-weight: 400;
+        line-height: 1.05;
+    }
+
+    .intro-copy {
+        margin: 0.6rem 0 0;
+        color: var(--muted);
+        font-size: 0.98rem;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 0.65rem;
+    }
+
+    .section-number {
+        color: var(--rust);
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
+    .section-title h2 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .stTextInput label,
+    .stFileUploader label {
+        color: var(--ink) !important;
+        font-size: 0.84rem !important;
+        font-weight: 600 !important;
+    }
+
+    .stTextInput input {
+        min-height: 2.8rem;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--ink);
+    }
+
+    .stTextInput input:focus {
+        border-color: var(--forest);
+        box-shadow: 0 0 0 1px var(--forest);
+    }
+
+    div[data-testid="stFileUploaderDropzone"] {
+        min-height: 180px;
+        border: 1px dashed #9eaea4;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.72);
+    }
+
+    div[data-testid="stFileUploaderDropzone"] button {
+        border: 1px solid var(--forest);
+        border-radius: 4px;
+        color: var(--forest);
+        background: var(--surface);
+    }
+
+    .stButton > button {
+        min-height: 2.9rem;
+        border: 1px solid var(--forest);
+        border-radius: 4px;
+        background: var(--forest);
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 600;
+        box-shadow: none;
+        transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .stButton > button:hover {
+        border-color: var(--citron);
+        background: var(--citron);
+        color: var(--ink);
+        box-shadow: none;
+        transform: none;
+    }
+
+    .input-note {
+        margin: 1.25rem 0 1.5rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.5;
+    }
+
+    .stImage img {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+    }
+
+    .results-heading {
+        margin: 2.75rem 0 1.25rem;
+        border-top: 1px solid var(--line);
+        padding-top: 1.5rem;
+    }
+
+    .results-heading h2 {
+        margin: 0;
+        color: var(--ink);
+        font-family: "DM Serif Display", Georgia, serif;
+        font-size: 1.8rem;
         font-weight: 400;
     }
-    
-    /* Sidebar styling */
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%);
-        border-right: 1px solid rgba(255,255,255,0.05);
+
+    .analysis-copy {
+        color: var(--ink);
+        font-size: 0.95rem;
+        line-height: 1.7;
     }
-    
-    section[data-testid="stSidebar"] .block-container {
-        padding-top: 2rem;
-    }
-    
-    /* Input styling */
-    .stTextInput > div > div > input {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 10px;
-        color: white;
-        padding: 0.75rem 1rem;
-    }
-    
-    .stTextInput > div > div > input:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-    }
-    
-    /* Button styling */
-    .stButton > button {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: 0.875rem 2rem;
-        border-radius: 12px;
-        font-weight: 600;
-        font-size: 1rem;
-        width: 100%;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-    }
-    
-    .stButton > button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-    
-    /* Card styling */
-    .section-card {
-        background: rgba(255,255,255,0.03);
-        border-radius: 16px;
-        padding: 1.5rem;
-        border: 1px solid rgba(255,255,255,0.06);
-        backdrop-filter: blur(10px);
-    }
-    
-    /* Section headers */
-    .section-header {
-        color: #a8b2d1;
-        font-size: 0.85rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-bottom: 1rem;
-    }
-    
-    /* Metric cards */
+
     div[data-testid="stMetric"] {
-        background: rgba(255,255,255,0.03);
-        border-radius: 12px;
-        padding: 1rem;
-        border: 1px solid rgba(255,255,255,0.06);
+        border-top: 1px solid var(--line);
+        padding: 0.8rem 0 0.4rem;
     }
-    
+
     div[data-testid="stMetric"] label {
-        color: #8892b0;
+        color: var(--muted);
     }
-    
-    div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-        color: white;
+
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: var(--ink);
     }
-    
-    /* Expander styling */
-    .streamlit-expanderHeader {
-        background: rgba(255,255,255,0.03);
-        border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.06);
+
+    div[data-testid="stExpander"] {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.64);
     }
-    
-    /* Image container */
-    .stImage {
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-    }
-    
-    /* Hide Streamlit branding */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    header {visibility: hidden;}
-    
-    /* Divider */
+
     hr {
-        border-color: rgba(255,255,255,0.06);
+        border-color: var(--line);
     }
-    
-    /* Text colors */
-    .stMarkdown {
-        color: #ccd6f6;
-    }
-    
-    h1, h2, h3 {
-        color: #e6f1ff !important;
-    }
-</style>
-""", unsafe_allow_html=True)
 
-# Header
-st.markdown("""
-<div class="main-header">
-    <h1>BookVision AI</h1>
-    <p>Transform book pages into stunning illustrations using AI</p>
-</div>
-""", unsafe_allow_html=True)
+    @media (max-width: 760px) {
+        .main .block-container {
+            padding: 1rem 1rem 2.5rem;
+        }
 
-# Sidebar for inputs
-with st.sidebar:
-    st.markdown('<p class="section-header">Book Details</p>', unsafe_allow_html=True)
-    book = st.text_input(
-        "Book Name",
-        placeholder="e.g., Anna Karenina",
-        help="Enter the book title for context lookup"
+        .intro {
+            padding: 1.7rem 0 1.5rem;
+        }
+
+        .intro h1 {
+            font-size: 2.35rem;
+        }
+
+        div[data-testid="stHorizontalBlock"] {
+            flex-direction: column;
+            gap: 1rem;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="topline"><span class="wordmark">BOOKVISION</span>'
+    '<span>PAGE / IMAGE STUDIO</span></div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="intro"><p class="eyebrow">A STORY IN TWO FRAMES</p>'
+    '<h1>BookVision</h1><p class="intro-copy">From printed page to imagined scene.</p></div>',
+    unsafe_allow_html=True,
+)
+
+source_col, details_col = st.columns([1.15, 0.85], gap="large")
+
+with source_col:
+    st.markdown(
+        '<div class="section-title"><span class="section-number">01</span>'
+        '<h2>Source page</h2></div>',
+        unsafe_allow_html=True,
     )
-    
-    author = st.text_input(
-        "Author Name",
-        placeholder="e.g., Leo Tolstoy",
-        help="Enter the author name for better search accuracy"
-    )
-    
-    st.markdown("---")
-    
-    st.markdown('<p class="section-header">Upload Page</p>', unsafe_allow_html=True)
     image = st.file_uploader(
-        "Choose an image",
+        "Choose a page image",
         type=["jpg", "jpeg", "png", "webp"],
-        help="Upload a photo or scan of a book page"
+        help="Upload a photo or scan of a book page.",
     )
-    
-    st.markdown("---")
-    
-    generate_btn = st.button("Generate Illustration", use_container_width=True)
-
-# Main content area
-if image is not None:
-    col1, col2 = st.columns([1, 1], gap="large")
-    
-    with col1:
-        st.markdown("### Uploaded Page")
+    if image is not None:
         st.image(image, use_column_width=True)
 
-if generate_btn and image is not None:
-    with st.spinner("Creating your illustration..."):
-        try:
-            files = {"file": image}
-            params = {"book_name": book, "author_name": author}
-            
-            r = requests.post(
-                f"{BACKEND_URL}/process-page/",
-                params=params,
-                files=files,
-                timeout=120
-            )
-            
-            if r.status_code == 200:
-                data = r.json()
-                
-                # Results in second column
-                with col2:
-                    st.markdown("### Generated Illustration")
-                    if data.get("image"):
-                        img_bytes = base64.b64decode(data["image"])
-                        st.image(img_bytes, use_column_width=True)
-                    else:
-                        st.info("Image generation in progress...")
-                
-                # Metrics row
-                st.markdown("---")
-                m1, m2, m3, m4 = st.columns(4)
-                
-                with m1:
-                    confidence = data.get("ocr_confidence", 0)
-                    st.metric(
-                        "OCR Confidence",
-                        f"{confidence:.1%}",
-                        delta="Good" if confidence > 0.7 else "Low"
-                    )
-                
-                with m2:
-                    summary_len = len(data.get("summary", ""))
-                    st.metric("Summary Length", f"{summary_len} chars")
-                
-                with m3:
-                    prompt_len = len(data.get("image_prompt", ""))
-                    st.metric("Prompt Length", f"{prompt_len} chars")
-                
-                with m4:
-                    evaluation = data.get("evaluation", {})
-                    faithfulness = evaluation.get("faithfulness_score", 0)
-                    hallucination = evaluation.get("hallucination", False)
-                    st.metric(
-                        "Faithfulness",
-                        f"{faithfulness}/5",
-                        delta="No hallucination" if not hallucination else "Hallucination detected"
-                    )
-                
-                # Summary section
-                st.markdown("---")
-                st.markdown("### Page Analysis")
-                
-                with st.expander("View Summary", expanded=True):
-                    st.markdown(data.get("summary", "No summary available"))
-                
-                with st.expander("View Generated Prompt"):
-                    st.code(data.get("image_prompt", ""), language=None)
-            
-            else:
-                st.error(f"Error {r.status_code}: {r.text}")
-                
-        except requests.exceptions.Timeout:
-            st.error("Request timed out. The image generation may take longer than expected.")
-        except Exception as e:
-            st.error(f"Connection Error: {e}")
+with details_col:
+    st.markdown(
+        '<div class="section-title"><span class="section-number">02</span>'
+        '<h2>Book details</h2></div>',
+        unsafe_allow_html=True,
+    )
+    book = st.text_input("Book title", placeholder="e.g., Anna Karenina")
+    author = st.text_input("Author", placeholder="e.g., Leo Tolstoy")
+    st.markdown(
+        '<p class="input-note">Book details help ground the scene in its original setting and era.</p>',
+        unsafe_allow_html=True,
+    )
+    generate_btn = st.button(
+        "Generate illustration",
+        type="primary",
+        use_container_width=True,
+    )
 
-elif generate_btn and image is None:
-    st.warning("Please upload an image first.")
+if generate_btn and image is None:
+    st.warning("Choose a page image to continue.")
+elif generate_btn:
+    with st.spinner("Reading the page and composing the scene…"):
+        try:
+            response = requests.post(
+                f"{BACKEND_URL}/process-page/",
+                params={"book_name": book, "author_name": author},
+                files={"file": image},
+                timeout=120,
+            )
+
+            if response.status_code != 200:
+                st.error(f"Error {response.status_code}: {response.text}")
+            else:
+                data = response.json()
+                st.markdown(
+                    '<div class="results-heading"><p class="section-kicker">03 / RESULT</p>'
+                    '<h2>Scene interpretation</h2></div>',
+                    unsafe_allow_html=True,
+                )
+                image_col, analysis_col = st.columns([1.05, 0.95], gap="large")
+
+                with image_col:
+                    if data.get("image"):
+                        image_bytes = base64.b64decode(data["image"])
+                        st.image(image_bytes, use_column_width=True)
+                    else:
+                        st.info("The illustration is not available yet.")
+
+                with analysis_col:
+                    st.markdown("#### Page analysis")
+                    st.markdown(
+                        f'<div class="analysis-copy">{data.get("summary", "No summary available")}</div>',
+                        unsafe_allow_html=True,
+                    )
+
+                    metric_col1, metric_col2 = st.columns(2)
+                    with metric_col1:
+                        confidence = data.get("ocr_confidence", 0)
+                        st.metric(
+                            "OCR confidence",
+                            f"{confidence:.1%}",
+                            delta="Good" if confidence > 0.7 else "Low",
+                        )
+                    with metric_col2:
+                        evaluation = data.get("evaluation", {})
+                        faithfulness = evaluation.get("faithfulness_score", 0)
+                        hallucination = evaluation.get("hallucination", False)
+                        st.metric(
+                            "Faithfulness",
+                            f"{faithfulness}/5",
+                            delta="Review" if hallucination else "Grounded",
+                        )
+
+                with st.expander("View image prompt"):
+                    st.code(data.get("image_prompt", ""), language=None)
+
+        except requests.exceptions.Timeout:
+            st.error("The request timed out. Image generation may take longer than expected.")
+        except requests.exceptions.RequestException as error:
+            st.error(f"Could not reach the image service: {error}")
+        except Exception as error:
+            st.error(f"Unable to process this page: {error}")
